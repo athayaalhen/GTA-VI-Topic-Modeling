@@ -389,6 +389,19 @@ div[role="dialog"],[data-testid="stDialog"] > div > div{background:rgba(27,19,64
 @keyframes gtaModalIn{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes gtaOverlayIn{from{opacity:0}to{opacity:1}}
 
+/* ===== Loading (spinner bawaan & spinner cache): kartu kecil yang rapi, berada di alur halaman ===== */
+@keyframes gtaSpin{to{transform:rotate(360deg)}}
+@keyframes gtaLoadPulse{0%,100%{box-shadow:0 6px 20px rgba(8,4,24,.45),0 0 0 rgba(232,98,156,0)}
+  50%{box-shadow:0 6px 20px rgba(8,4,24,.45),0 0 18px rgba(232,98,156,.38)}}
+[data-testid="stSpinner"]{position:relative !important;z-index:2;display:flex !important;align-items:center;gap:.8rem;
+  box-sizing:border-box;width:fit-content;max-width:100%;margin:.5rem 0 1rem;padding:.75rem 1.15rem;
+  background:linear-gradient(90deg,rgba(46,31,96,.94),rgba(27,19,64,.94)) !important;
+  border:1px solid rgba(232,98,156,.55);border-radius:12px;color:var(--gta-text);
+  animation:gtaFadeUp .3s var(--gta-ease) backwards,gtaLoadPulse 1.8s ease-in-out infinite}
+[data-testid="stSpinner"] p{margin:0 !important;font-weight:600;color:var(--gta-text)}
+[data-testid="stSpinner"] div:empty,[data-testid="stSpinner"] i:empty{border-color:rgba(232,98,156,.28) !important;border-top-color:#E8629C !important}
+@media (prefers-reduced-motion:reduce){[data-testid="stSpinner"]{animation:none}}
+
 /* Hormati preferensi pengguna yang menonaktifkan animasi */
 @media (prefers-reduced-motion:reduce){
   .stApp::before,[data-testid="stSidebar"]::before{animation:none}
