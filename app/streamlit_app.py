@@ -1583,14 +1583,12 @@ def render_input_page():
 def render_exploration(datasets):
     st.title("Eksplorasi Topik")
     st.caption("Jelajahi distribusi, peta topik, indeks respons likes, kata kunci, dan komentar representatif dari kedua model.")
-    query = st.text_input("Cari topik", placeholder="Cari berdasarkan nama topik atau kata kunci...")
-    st.caption("Distribusi jumlah komentar ditampilkan satu kali dan mencakup kedua model. Pencarian hanya menyaring daftar detail topik.")
     render_combined_topic_distribution(datasets)
     for lang in ("en", "id"):
         if lang not in datasets:
             continue
         with st.expander(f"Model bahasa {LANG_NAMES[lang]}", expanded=True):
-            render_topic_visualizations(datasets[lang], search_query=query)
+            render_topic_visualizations(datasets[lang])
 
 
 
@@ -1822,10 +1820,8 @@ def render_dataset_summary(datasets):
         if lang not in datasets:
             continue
         docs, meta = datasets[lang]["docs"], datasets[lang]["meta"]
-        types = docs["video_type"].value_counts() if "video_type" in docs.columns else pd.Series(dtype=int)
         rows.append({
             "Bahasa": LANG_NAMES[lang], "Komentar": f"{len(docs):,}", "Topik": len(meta.get("top_words", {})),
-            "Jenis video": " · ".join(f"{name} {count:,}" for name, count in types.items()),
         })
     st.markdown("**Ringkasan dataset**")
     st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
