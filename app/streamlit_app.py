@@ -1188,6 +1188,24 @@ def render_dashboard(datasets):
 
     st.subheader("Insight utama")
     ordered_languages = [lang for lang in ("en", "id") if lang in datasets]
+
+    # Samakan ukuran dan posisi isi kartu EN/ID: tinggi kartu dan ruang kosong penyeimbang dihitung
+    # dari kartu dengan teks terpanjang, sehingga judul bagian dan tombol sejajar.
+    def _text_lines(text, chars_per_line):
+        return max(1, -(-len(str(text)) // chars_per_line))
+
+    card_lines = {}
+    for lang_key in ordered_languages:
+        docs_key, meta_key = datasets[lang_key]["docs"], datasets[lang_key]["meta"]
+        counts_key = docs_key.loc[docs_key["cluster"] != -1, "cluster"].value_counts()
+        name_key = cluster_name(meta_key, int(counts_key.index[0])) if len(counts_key) else ""
+        final_key = INTERPRETASI.get(lang_key, {}).get("final", [])
+        text_key = re.sub(r"[*`]", "", final_key[1][1]) if len(final_key) > 1 else ""
+        card_lines[lang_key] = (_text_lines(name_key, 40), _text_lines(text_key, 42))
+    max_name_lines = max((value[0] for value in card_lines.values()), default=1)
+    max_text_lines = max((value[1] for value in card_lines.values()), default=1)
+    insight_card_height = 400 + 26 * (max_name_lines + max_text_lines)
+
     cols = st.columns(max(len(ordered_languages), 1))
     for col, lang in zip(cols, ordered_languages):
         if lang not in datasets:
@@ -1196,7 +1214,7 @@ def render_dashboard(datasets):
         meta, docs = dataset["meta"], dataset["docs"]
         counts = docs.loc[docs["cluster"] != -1, "cluster"].value_counts()
         with col:
-            with st.container(border=True, key=f"gta_card_insight_{lang}"):
+            with st.container(border=True, height=insight_card_height, key=f"gta_card_insight_{lang}"):
                 st.markdown(f"**Model bahasa {LANG_NAMES[lang]}**")
                 st.metric("Jumlah topik", len(meta.get("top_words", {})))
                 if len(counts):
@@ -1205,6 +1223,9 @@ def render_dashboard(datasets):
                     pct = top_count / max(len(docs), 1) * 100
                     st.markdown("**Topik paling banyak dibicarakan**")
                     st.write(cluster_name(meta, top_cluster))
+                    name_gap = max_name_lines - card_lines[lang][0]
+                    if name_gap > 0:
+                        st.markdown(f"<div style='height:{name_gap * 26}px'></div>", unsafe_allow_html=True)
                     st.caption(f"{top_count:,} komentar ({pct:.1f}% dari seluruh komentar model ini)")
                 else:
                     st.info("Distribusi topik belum tersedia.")
@@ -1212,6 +1233,9 @@ def render_dashboard(datasets):
                 characteristics = INTERPRETASI.get(lang, {}).get("final", [])
                 if len(characteristics) > 1:
                     st.markdown(characteristics[1][1])
+                    text_gap = max_text_lines - card_lines[lang][1]
+                    if text_gap > 0:
+                        st.markdown(f"<div style='height:{text_gap * 26}px'></div>", unsafe_allow_html=True)
                 else:
                     st.caption("Ringkasan karakteristik belum tersedia.")
                 if st.button("Lihat rincian topik", key=f"btn_topic_detail_{lang}"):
@@ -1498,7 +1522,10 @@ def render_input_page():
             else:
                 detected = guess_language(text)
                 if detected not in ("en", "id"):
-                    st.error("Bahasa komentar tidak berhasil dideteksi. Masukkan komentar yang lebih jelas atau lebih panjang.")
+                    if len(text.split()) < 3:
+                        st.error("Masukkan komentar minimal 3 kata.")
+                    else:
+                        st.error("Bahasa komentar tidak berhasil dideteksi. Masukkan komentar yang lebih jelas atau lebih panjang.")
                 elif detected not in available_langs():
                     st.error(f"Model bahasa {LANG_NAMES[detected]} tidak tersedia pada proyek ini.")
                 else:
@@ -1601,6 +1628,7 @@ def _comparison_source_parts():
     focus_match = re.search(r"(Penonton berbahasa Inggris.+?),\s*sedangkan\s*(penonton Indonesia.+?\.)", focus, re.I)
     if focus_match:
         focus_en, focus_id = focus_match.group(1), focus_match.group(2)
+        focus_id = focus_id[:1].upper() + focus_id[1:]
     else:
         focus_en, focus_id = focus, ""
 
@@ -1983,7 +2011,7 @@ with st.sidebar.expander("Informasi Model", expanded=False):
         "<div class='gta-sidebar-model-icon'><svg viewBox='0 0 24 24'><circle cx='12' cy='12' r='9'/><path d='M12 11v5'/><path d='M12 8h.01'/></svg></div>"
         "<div class='gta-sidebar-model-separator'></div>"
         "<div><div class='gta-sidebar-model-notice-title'>Deteksi bahasa otomatis</div>"
-        "<p class='gta-sidebar-model-notice-copy'>Inggris dan Indonesia. Tidak ada pemilihan model manual.</p></div>"
+        "<p class='gta-sidebar-model-notice-copy'>Inggris dan Indonesia.</p></div>"
         "</div></div>",
         unsafe_allow_html=True,
     )
